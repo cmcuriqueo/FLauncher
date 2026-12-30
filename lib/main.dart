@@ -59,8 +59,10 @@ Future<void> main() async {
         settings: ClientSettings(
           debug: kDebugMode,
           credentials: AppCredentials(
+            // Public Unsplash calls authenticate with the access key only
+            // (Authorization: Client-ID). The secret key is for OAuth and must
+            // not ship inside the TV client.
             accessKey: remoteConfig.getString("unsplash_access_key"),
-            secretKey: remoteConfig.getString("unsplash_secret_key"),
           ),
         ),
       ),
@@ -82,7 +84,7 @@ Future<void> main() async {
 
 Future<FirebaseRemoteConfig> _initFirebaseRemoteConfig() async {
   final remoteConfig = FirebaseRemoteConfig.instance;
-  await remoteConfig.setDefaults({"unsplash_enabled": false, "unsplash_access_key": "", "unsplash_secret_key": ""});
+  await remoteConfig.setDefaults({"unsplash_enabled": false, "unsplash_access_key": ""});
   await remoteConfig.setConfigSettings(
     RemoteConfigSettings(
       fetchTimeout: Duration(minutes: 1),
