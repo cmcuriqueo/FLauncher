@@ -74,6 +74,7 @@ void main() {
           ]));
       when(database.nextAppCategoryOrder(any)).thenAnswer((_) => Future.value(0));
       when(database.transaction(any)).thenAnswer((realInvocation) => realInvocation.positionalArguments[0]());
+      when(database.listFavoriteApplications()).thenAnswer((_) => Future.value([]));
       when(database.wasCreated).thenReturn(true);
       AppsService(channel, database);
       await untilCalled(channel.addAppsChangedListener(any));
@@ -159,6 +160,7 @@ void main() {
           ]));
       when(database.listCategoriesWithVisibleApps()).thenAnswer((_) => Future.value([]));
       when(database.transaction(any)).thenAnswer((realInvocation) => realInvocation.positionalArguments[0]());
+      when(database.listFavoriteApplications()).thenAnswer((_) => Future.value([]));
       when(database.wasCreated).thenReturn(false);
       AppsService(channel, database);
       await untilCalled(channel.addAppsChangedListener(any));
@@ -470,6 +472,7 @@ Future<AppsService> _buildInitialisedAppsService(
   when(database.listApplications()).thenAnswer((_) => Future.value([]));
   when(database.listCategoriesWithVisibleApps()).thenAnswer((_) => Future.value(categoriesWithApps));
   when(database.transaction(any)).thenAnswer((realInvocation) => realInvocation.positionalArguments[0]());
+  when(database.listFavoriteApplications()).thenAnswer((_) => Future.value([]));
   when(database.wasCreated).thenReturn(false);
   final appsService = AppsService(channel, database);
   await untilCalled(channel.addAppsChangedListener(any));

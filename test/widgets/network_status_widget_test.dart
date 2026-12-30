@@ -18,11 +18,15 @@
 
 import 'package:flauncher/flauncher_channel.dart';
 import 'package:flauncher/providers/network_status_service.dart';
+import 'package:flauncher/providers/settings_service.dart';
 import 'package:flauncher/widgets/network_status_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mockito/mockito.dart';
 import 'package:provider/provider.dart';
+
+import '../mocks.mocks.dart';
 
 void main() {
   testWidgets("shows connected state and local IP", (tester) async {
@@ -67,10 +71,15 @@ void main() {
 
 Future<void> _pumpNetworkStatus(WidgetTester tester, FLauncherChannel channel) async {
   final service = NetworkStatusService(channel);
+  final settings = MockSettingsService();
+  when(settings.showLocalIpAddress).thenReturn(true);
   await service.refresh();
   await tester.pumpWidget(
-    ChangeNotifierProvider<NetworkStatusService>(
-      create: (_) => service,
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<NetworkStatusService>(create: (_) => service),
+        ChangeNotifierProvider<SettingsService>.value(value: settings),
+      ],
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
