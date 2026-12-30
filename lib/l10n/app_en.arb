@@ -73,8 +73,8 @@
     }
   },
   "appInfo": "App info",
-  "forceStop": "Force stop",
-  "forceStopped": "{app} force-stopped",
+  "forceStop": "Stop background",
+  "forceStopped": "{app}: background processes stopped. Use App info to force-stop.",
   "@forceStopped": {
     "placeholders": {
       "app": {
