@@ -41,6 +41,7 @@ class WeatherService extends ChangeNotifier with WidgetsBindingObserver {
 
   WeatherService(this._channel) {
     WidgetsBinding.instance.addObserver(this);
+    _channel.addPermissionsChangedListener(refresh);
     refresh();
     _timer = Timer.periodic(Duration(minutes: 30), (_) => refresh());
   }
@@ -74,8 +75,7 @@ class WeatherService extends ChangeNotifier with WidgetsBindingObserver {
         "current_weather": "true",
       });
       final request = await client.getUrl(uri).timeout(Duration(seconds: 8));
-      final response =
-          await request.close().timeout(Duration(seconds: 8));
+      final response = await request.close().timeout(Duration(seconds: 8));
       if (response.statusCode != 200) return null;
       final body = await response.transform(utf8.decoder).join();
       final current = jsonDecode(body)["current_weather"];

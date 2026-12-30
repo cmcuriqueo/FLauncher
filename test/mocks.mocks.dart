@@ -549,6 +549,15 @@ class MockFLauncherChannel extends _i1.Mock implements _i9.FLauncherChannel {
         ),
         returnValueForMissingStub: null,
       );
+  @override
+  void addPermissionsChangedListener(void Function()? listener) =>
+      super.noSuchMethod(
+        Invocation.method(
+          #addPermissionsChangedListener,
+          [listener],
+        ),
+        returnValueForMissingStub: null,
+      );
 }
 
 /// A class which mocks [WallpaperService].
