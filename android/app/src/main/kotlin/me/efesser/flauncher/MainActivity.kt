@@ -45,10 +45,12 @@ import io.flutter.plugin.common.EventChannel.EventSink
 import io.flutter.plugin.common.EventChannel.StreamHandler
 import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.Serializable
 
 private const val METHOD_CHANNEL = "me.efesser.flauncher/method"
 private const val EVENT_CHANNEL = "me.efesser.flauncher/event"
+private const val MAX_BACKUP_BYTES = 2 * 1024 * 1024
 
 class MainActivity : FlutterActivity() {
     val launcherAppsCallbacks = ArrayList<LauncherApps.Callback>()
@@ -154,8 +156,7 @@ class MainActivity : FlutterActivity() {
                 }
                 pending.success(uri.toString())
             } else if (requestCode == 4102) {
-                val text = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                pending.success(text)
+                pending.success(readBackupUri(uri))
             } else {
                 pending.success(null)
             }
@@ -167,6 +168,9 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        pendingBackupResult?.success(null)
+        pendingBackupResult = null
+        pendingBackupJson = null
         val launcherApps = getSystemService(LAUNCHER_APPS_SERVICE) as LauncherApps
         launcherAppsCallbacks.forEach(launcherApps::unregisterCallback)
         super.onDestroy()
@@ -401,32 +405,78 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun saveBackup(json: String, result: MethodChannel.Result) {
+        if (pendingBackupResult != null) {
+            result.success(null)
+            return
+        }
+        val intent = Intent(ACTION_CREATE_DOCUMENT).apply {
+            addCategory(CATEGORY_OPENABLE)
+            type = "application/json"
+            putExtra(EXTRA_TITLE, "flauncher-backup.json")
+        }
+        if (intent.resolveActivity(packageManager) == null) {
+            result.success(writeBackupFallback(json))
+            return
+        }
         pendingBackupJson = json
         pendingBackupResult = result
         try {
-            startActivityForResult(Intent(ACTION_CREATE_DOCUMENT).apply {
-                addCategory(CATEGORY_OPENABLE)
-                type = "application/json"
-                putExtra(EXTRA_TITLE, "flauncher-backup.json")
-            }, 4101)
+            startActivityForResult(intent, 4101)
         } catch (_: Exception) {
             pendingBackupResult = null
             pendingBackupJson = null
-            result.success(null)
+            result.success(writeBackupFallback(json))
         }
     }
 
     private fun readBackup(result: MethodChannel.Result) {
+        if (pendingBackupResult != null) {
+            result.success(null)
+            return
+        }
+        val intent = Intent(ACTION_OPEN_DOCUMENT).apply {
+            addCategory(CATEGORY_OPENABLE)
+            type = "application/json"
+        }
+        if (intent.resolveActivity(packageManager) == null) {
+            result.success(readBackupFallback())
+            return
+        }
         pendingBackupResult = result
         try {
-            startActivityForResult(Intent(ACTION_OPEN_DOCUMENT).apply {
-                addCategory(CATEGORY_OPENABLE)
-                type = "application/json"
-            }, 4102)
+            startActivityForResult(intent, 4102)
         } catch (_: Exception) {
             pendingBackupResult = null
-            result.success(null)
+            result.success(readBackupFallback())
         }
+    }
+
+    private fun backupFallbackFile() = File(getExternalFilesDir(null) ?: filesDir, "flauncher-backup.json")
+
+    private fun writeBackupFallback(json: String): String? = try {
+        val file = backupFallbackFile()
+        file.writeText(json)
+        file.absolutePath
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun readBackupFallback(): String? = try {
+        val file = backupFallbackFile()
+        if (!file.exists() || file.length() > MAX_BACKUP_BYTES) null else file.readText()
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun readBackupUri(uri: Uri): String? {
+        contentResolver.openInputStream(uri)?.use { input ->
+            val bytes = input.readBytes()
+            if (bytes.size > MAX_BACKUP_BYTES) {
+                return null
+            }
+            return bytes.toString(Charsets.UTF_8)
+        }
+        return null
     }
 
     private fun openApplicationManagement() = try {

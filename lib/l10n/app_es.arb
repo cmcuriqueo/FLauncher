@@ -207,6 +207,9 @@
   "exportBackup": "Exportar copia",
   "importBackup": "Importar copia",
   "backupFailed": "No se pudo leer esa copia",
+  "backupExported": "Copia guardada",
+  "backupImported": "Copia restaurada",
+  "confirmImportBackup": "¿Reemplazar el diseño actual con esta copia?",
   "screensaverBackground": "Fondo del salvapantallas",
   "currentWallpaper": "Fondo actual"
 }

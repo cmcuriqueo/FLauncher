@@ -55,12 +55,10 @@ class SettingsPanelPage extends StatelessWidget {
                   children: [
                     Icon(Icons.apps),
                     Container(width: 8),
-                    Text(l10n.applications,
-                        style: Theme.of(context).textTheme.bodyMedium),
+                    Text(l10n.applications, style: Theme.of(context).textTheme.bodyMedium),
                   ],
                 ),
-                onPressed: () => Navigator.of(context)
-                    .pushNamed(ApplicationsPanelPage.routeName),
+                onPressed: () => Navigator.of(context).pushNamed(ApplicationsPanelPage.routeName),
               ),
             ),
             TextButton(
@@ -68,38 +66,32 @@ class SettingsPanelPage extends StatelessWidget {
                 children: [
                   Icon(Icons.category),
                   Container(width: 8),
-                  Text(l10n.categories,
-                      style: Theme.of(context).textTheme.bodyMedium),
+                  Text(l10n.categories, style: Theme.of(context).textTheme.bodyMedium),
                 ],
               ),
-              onPressed: () => Navigator.of(context)
-                  .pushNamed(CategoriesPanelPage.routeName),
+              onPressed: () => Navigator.of(context).pushNamed(CategoriesPanelPage.routeName),
             ),
             TextButton(
               child: Row(
                 children: [
                   Icon(Icons.wallpaper_outlined),
                   Container(width: 8),
-                  Text(l10n.wallpaper,
-                      style: Theme.of(context).textTheme.bodyMedium),
+                  Text(l10n.wallpaper, style: Theme.of(context).textTheme.bodyMedium),
                 ],
               ),
-              onPressed: () =>
-                  Navigator.of(context).pushNamed(WallpaperPanelPage.routeName),
+              onPressed: () => Navigator.of(context).pushNamed(WallpaperPanelPage.routeName),
             ),
             TextButton(
               child: Row(
                 children: [
                   Icon(Icons.network_check),
                   Container(width: 8),
-                  Text(l10n.networkDiagnostics,
-                      style: Theme.of(context).textTheme.bodyMedium),
+                  Text(l10n.networkDiagnostics, style: Theme.of(context).textTheme.bodyMedium),
                 ],
               ),
               onPressed: () {
                 context.read<NetworkDiagnosticsService>().refreshDetails();
-                Navigator.of(context)
-                    .pushNamed(NetworkDiagnosticsPanelPage.routeName);
+                Navigator.of(context).pushNamed(NetworkDiagnosticsPanelPage.routeName);
               },
             ),
             TextButton(
@@ -107,38 +99,36 @@ class SettingsPanelPage extends StatelessWidget {
                 children: [
                   Icon(Icons.settings_remote),
                   Container(width: 8),
-                  Text(l10n.remoteControl,
-                      style: Theme.of(context).textTheme.bodyMedium),
+                  Text(l10n.remoteControl, style: Theme.of(context).textTheme.bodyMedium),
                 ],
               ),
-              onPressed: () => Navigator.of(context)
-                  .pushNamed(RemoteControlPanelPage.routeName),
+              onPressed: () => Navigator.of(context).pushNamed(RemoteControlPanelPage.routeName),
             ),
             TextButton(
               child: Row(
                 children: [
                   Icon(Icons.vertical_align_top),
                   Container(width: 8),
-                  Text(l10n.topBar,
-                      style: Theme.of(context).textTheme.bodyMedium),
+                  Text(l10n.topBar, style: Theme.of(context).textTheme.bodyMedium),
                 ],
               ),
-              onPressed: () =>
-                  Navigator.of(context).pushNamed(TopBarPanelPage.routeName),
+              onPressed: () => Navigator.of(context).pushNamed(TopBarPanelPage.routeName),
             ),
             TextButton(
               child: Row(
                 children: [
                   Icon(Icons.upload_outlined),
                   Container(width: 8),
-                  Text(l10n.exportBackup,
-                      style: Theme.of(context).textTheme.bodyMedium),
+                  Text(l10n.exportBackup, style: Theme.of(context).textTheme.bodyMedium),
                 ],
               ),
               onPressed: () async {
-                final json = jsonEncode(
-                    context.read<AppsService>().exportBackup());
-                await context.read<FLauncherChannel>().saveBackup(json);
+                final json = jsonEncode(context.read<AppsService>().exportBackup());
+                final saved = await context.read<FLauncherChannel>().saveBackup(json);
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                  content: Text(saved == null ? l10n.backupFailed : l10n.backupExported),
+                ));
               },
             ),
             TextButton(
@@ -146,19 +136,44 @@ class SettingsPanelPage extends StatelessWidget {
                 children: [
                   Icon(Icons.download_outlined),
                   Container(width: 8),
-                  Text(l10n.importBackup,
-                      style: Theme.of(context).textTheme.bodyMedium),
+                  Text(l10n.importBackup, style: Theme.of(context).textTheme.bodyMedium),
                 ],
               ),
               onPressed: () async {
                 final raw = await context.read<FLauncherChannel>().readBackup();
-                if (raw == null) return;
+                if (raw == null) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.backupFailed)));
+                  }
+                  return;
+                }
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  builder: (dialogContext) => AlertDialog(
+                    content: Text(l10n.confirmImportBackup),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.of(dialogContext).pop(false),
+                        child: Text(MaterialLocalizations.of(dialogContext).cancelButtonLabel),
+                      ),
+                      TextButton(
+                        autofocus: true,
+                        onPressed: () => Navigator.of(dialogContext).pop(true),
+                        child: Text(MaterialLocalizations.of(dialogContext).okButtonLabel),
+                      ),
+                    ],
+                  ),
+                );
+                if (confirmed != true) return;
                 try {
-                  await context.read<AppsService>().importBackup(
-                      Map<String, dynamic>.from(jsonDecode(raw) as Map));
+                  await context.read<AppsService>().importBackup(Map<String, dynamic>.from(jsonDecode(raw) as Map));
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.backupImported)));
+                  }
                 } catch (_) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(l10n.backupFailed)));
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.backupFailed)));
+                  }
                 }
               },
             ),
@@ -167,13 +182,11 @@ class SettingsPanelPage extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(l10n.screensaverBackground,
-                        style: Theme.of(context).textTheme.bodyMedium),
+                    child: Text(l10n.screensaverBackground, style: Theme.of(context).textTheme.bodyMedium),
                   ),
                   DropdownButton<String?>(
-                    value: FLauncherGradients.all.any((gradient) =>
-                            gradient.uuid ==
-                            settingsService.screensaverGradientUuid)
+                    value: FLauncherGradients.all
+                            .any((gradient) => gradient.uuid == settingsService.screensaverGradientUuid)
                         ? settingsService.screensaverGradientUuid
                         : null,
                     items: [
@@ -199,8 +212,7 @@ class SettingsPanelPage extends StatelessWidget {
                 children: [
                   Icon(Icons.settings_outlined),
                   Container(width: 8),
-                  Text(l10n.androidSettings,
-                      style: Theme.of(context).textTheme.bodyMedium),
+                  Text(l10n.androidSettings, style: Theme.of(context).textTheme.bodyMedium),
                 ],
               ),
               onPressed: () => context.read<AppsService>().openSettings(),
@@ -215,8 +227,7 @@ class SettingsPanelPage extends StatelessWidget {
                 isDense: true,
                 underline: SizedBox.shrink(),
                 items: [
-                  DropdownMenuItem(
-                      value: null, child: Text(l10n.systemDefault)),
+                  DropdownMenuItem(value: null, child: Text(l10n.systemDefault)),
                   DropdownMenuItem(value: "en", child: Text("English")),
                   DropdownMenuItem(value: "es", child: Text("Español")),
                 ],
@@ -226,16 +237,14 @@ class SettingsPanelPage extends StatelessWidget {
             SwitchListTile(
               contentPadding: EdgeInsets.symmetric(horizontal: 14),
               value: settingsService.use24HourTimeFormat,
-              onChanged: (value) =>
-                  settingsService.setUse24HourTimeFormat(value),
+              onChanged: (value) => settingsService.setUse24HourTimeFormat(value),
               title: Text(l10n.use24HourTimeFormat),
               dense: true,
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.symmetric(horizontal: 14),
               value: settingsService.appHighlightAnimationEnabled,
-              onChanged: (value) =>
-                  settingsService.setAppHighlightAnimationEnabled(value),
+              onChanged: (value) => settingsService.setAppHighlightAnimationEnabled(value),
               title: Text(l10n.appCardHighlightAnimation),
               dense: true,
             ),
@@ -243,8 +252,7 @@ class SettingsPanelPage extends StatelessWidget {
             SwitchListTile(
               contentPadding: EdgeInsets.symmetric(horizontal: 14),
               value: settingsService.crashReportsEnabled,
-              onChanged: (value) =>
-                  settingsService.setCrashReportsEnabled(value),
+              onChanged: (value) => settingsService.setCrashReportsEnabled(value),
               title: Text(l10n.crashReporting),
               dense: true,
               subtitle: Text(l10n.crashReportingSubtitle),
@@ -263,18 +271,16 @@ class SettingsPanelPage extends StatelessWidget {
                 children: [
                   Icon(Icons.info_outline),
                   Container(width: 8),
-                  Text(l10n.aboutFLauncher,
-                      style: Theme.of(context).textTheme.bodyMedium),
+                  Text(l10n.aboutFLauncher, style: Theme.of(context).textTheme.bodyMedium),
                 ],
               ),
               onPressed: () => showDialog(
                 context: context,
                 builder: (_) => FutureBuilder<PackageInfo>(
                   future: PackageInfo.fromPlatform(),
-                  builder: (context, snapshot) =>
-                      snapshot.connectionState == ConnectionState.done
-                          ? FLauncherAboutDialog(packageInfo: snapshot.data!)
-                          : Container(),
+                  builder: (context, snapshot) => snapshot.connectionState == ConnectionState.done
+                      ? FLauncherAboutDialog(packageInfo: snapshot.data!)
+                      : Container(),
                 ),
               ),
             ),
