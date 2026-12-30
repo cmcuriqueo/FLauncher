@@ -111,24 +111,32 @@ class FLauncherDatabase extends _$FLauncherDatabase {
         },
         onUpgrade: (migrator, from, to) async {
           if (from <= 1) {
-            await migrator.alterTable(TableMigration(apps, newColumns: [apps.hidden, apps.sideloaded]));
+            // Recreate apps at the current shape: v1 still had class_name and
+            // lacked hidden, sideloaded and favorite. Listing every new column
+            // keeps Drift from copying favorite out of a table that does not
+            // have it (CHECK constraint failed: favorite).
+            await migrator.alterTable(TableMigration(apps, newColumns: [
+              apps.hidden,
+              apps.sideloaded,
+              apps.favorite,
+            ]));
           }
           if (from <= 2 && from != 1) {
-            await migrator.addColumn(apps, apps.hidden);
+            await _addColumnIfMissing(migrator, apps, apps.hidden);
           }
           if (from <= 3) {
-            await migrator.addColumn(categories, categories.sort);
-            await migrator.addColumn(categories, categories.type);
-            await migrator.addColumn(categories, categories.rowHeight);
-            await migrator.addColumn(categories, categories.columnsCount);
+            await _addColumnIfMissing(migrator, categories, categories.sort);
+            await _addColumnIfMissing(migrator, categories, categories.type);
+            await _addColumnIfMissing(migrator, categories, categories.rowHeight);
+            await _addColumnIfMissing(migrator, categories, categories.columnsCount);
             await (update(categories)..where((tbl) => tbl.name.equals("Applications")))
                 .write(CategoriesCompanion(type: Value(CategoryType.grid)));
           }
           if (from <= 4 && from != 1) {
-            await migrator.addColumn(apps, apps.sideloaded);
+            await _addColumnIfMissing(migrator, apps, apps.sideloaded);
           }
           if (from <= 5) {
-            await migrator.addColumn(apps, apps.favorite);
+            await _addColumnIfMissing(migrator, apps, apps.favorite);
           }
         },
         beforeOpen: (openingDetails) async {
@@ -209,6 +217,14 @@ class FLauncherDatabase extends _$FLauncherDatabase {
       }
     }
     return categoriesToApps.entries.map((entry) => CategoryWithApps(entry.key, entry.value)).toList();
+  }
+
+  Future<void> _addColumnIfMissing(Migrator migrator, TableInfo table, GeneratedColumn column) async {
+    final rows = await customSelect('PRAGMA table_info(${table.actualTableName})').get();
+    final exists = rows.any((row) => row.read<String>('name') == column.name);
+    if (!exists) {
+      await migrator.addColumn(table, column);
+    }
   }
 
   Future<int?> nextAppCategoryOrder(int categoryId) async {
