@@ -19,12 +19,15 @@
 import 'dart:typed_data';
 
 import 'package:flauncher/providers/watch_next_service.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
 
 import '../mocks.mocks.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test("refresh maps channel programs to items", () async {
     final channel = MockFLauncherChannel();
     when(channel.getWatchNextPrograms()).thenAnswer((_) async => [
@@ -48,6 +51,7 @@ void main() {
     expect(item.intentUri, "intent://watch/4#Intent;package=com.netflix.ninja;end");
     expect(item.progress, 0.42);
     expect(item.poster, isNotNull);
+    service.dispose();
   });
 
   test("refresh swallows channel errors and yields empty list", () async {
@@ -59,6 +63,7 @@ void main() {
 
     expect(service.items, isEmpty);
     expect(service.firstItem, isNull);
+    service.dispose();
   });
 
   test("launchItem forwards the intent uri to the channel", () async {
@@ -75,6 +80,7 @@ void main() {
 
     expect(launched, isTrue);
     verify(channel.launchIntentUri("intent://x#Intent;package=com.netflix.ninja;end"));
+    service.dispose();
   });
 
   test("launchItem rejects unsafe intent uris", () async {
@@ -100,6 +106,7 @@ void main() {
       isFalse,
     );
     verifyNever(channel.launchIntentUri(any));
+    service.dispose();
   });
 
   test("launchItem returns false without intent uri", () async {
@@ -109,5 +116,26 @@ void main() {
     final service = WatchNextService(channel);
 
     expect(await service.launchItem(WatchNextItem(title: "t")), isFalse);
+    service.dispose();
+  });
+
+  test("resume refreshes Watch Next programs", () async {
+    final channel = MockFLauncherChannel();
+    var calls = 0;
+    when(channel.getWatchNextPrograms()).thenAnswer((_) async {
+      calls++;
+      return [
+        {"title": "Episode $calls", "packageName": "com.netflix.ninja"}
+      ];
+    });
+
+    final service = WatchNextService(channel);
+    await service.refresh();
+    service.didChangeAppLifecycleState(AppLifecycleState.resumed);
+    await service.refresh();
+
+    expect(service.firstItem?.title, "Episode $calls");
+    expect(calls, greaterThan(1));
+    service.dispose();
   });
 }
