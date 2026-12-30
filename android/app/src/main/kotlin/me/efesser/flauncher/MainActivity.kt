@@ -567,6 +567,12 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun getWatchNextPrograms(): List<Map<String, Serializable?>> = try {
+        if (Build.VERSION.SDK_INT >= 26 &&
+            checkSelfPermission(Manifest.permission.READ_TV_LISTINGS) != PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.READ_TV_LISTINGS), 1003)
+            return emptyList()
+        }
         val cursor = contentResolver.query(
             Uri.parse("content://android.media.tv/watch_next_program"),
             arrayOf("title", "package_name", "intent_uri", "poster_art_uri", "duration_millis", "last_playback_position_millis"),

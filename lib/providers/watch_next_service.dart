@@ -19,6 +19,7 @@
 import 'package:flauncher/flauncher_channel.dart';
 import 'package:flauncher/watch_next_intent.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 class WatchNextItem {
   final String title;
@@ -39,8 +40,9 @@ class WatchNextItem {
 /// Exposes the Android TV "Watch Next" channel (content that apps publish as
 /// partially watched). Empty when no app publishes to the channel or when the
 /// platform refuses the query.
-class WatchNextService extends ChangeNotifier {
+class WatchNextService extends ChangeNotifier with WidgetsBindingObserver {
   final FLauncherChannel _fLauncherChannel;
+  bool _disposed = false;
 
   List<WatchNextItem> _items = [];
 
@@ -49,7 +51,22 @@ class WatchNextService extends ChangeNotifier {
   WatchNextItem? get firstItem => _items.isNotEmpty ? _items.first : null;
 
   WatchNextService(this._fLauncherChannel) {
+    WidgetsBinding.instance.addObserver(this);
     refresh();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      refresh();
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   Future<void> refresh() async {
@@ -68,7 +85,9 @@ class WatchNextService extends ChangeNotifier {
     } catch (_) {
       _items = [];
     }
-    notifyListeners();
+    if (!_disposed) {
+      notifyListeners();
+    }
   }
 
   Future<bool> launchItem(WatchNextItem item) async {
