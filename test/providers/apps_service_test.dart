@@ -467,6 +467,25 @@ void main() {
     verify(database.listCategoriesWithVisibleApps());
   });
 
+  test("importBackup writes categories inside a database transaction", () async {
+    final database = MockFLauncherDatabase();
+    when(database.listFavoriteApplications()).thenAnswer((_) => Future.value([]));
+    final appsService = await _buildInitialisedAppsService(MockFLauncherChannel(), database, []);
+    when(database.transaction(any)).thenAnswer((realInvocation) => realInvocation.positionalArguments[0]());
+    when(database.listCategoriesWithVisibleApps()).thenAnswer((_) => Future.value([]));
+    when(database.listApplications()).thenAnswer((_) => Future.value([]));
+    when(database.listFavoriteApplications()).thenAnswer((_) => Future.value([]));
+
+    await appsService.importBackup({
+      "version": 1,
+      "categories": [],
+      "favorites": [],
+      "preferences": {},
+    });
+
+    verify(database.transaction(any));
+  });
+
   test("setCategoryRowHeight persists change in database", () async {
     final database = MockFLauncherDatabase();
     final category = fakeCategory(rowHeight: 110);
