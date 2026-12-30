@@ -44,7 +44,9 @@ import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.EventChannel.EventSink
 import io.flutter.plugin.common.EventChannel.StreamHandler
 import io.flutter.plugin.common.MethodChannel
+import android.util.LruCache
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.Serializable
 
 private const val METHOD_CHANNEL = "me.efesser.flauncher/method"
@@ -55,6 +57,9 @@ class MainActivity : FlutterActivity() {
     private var pendingBackupJson: String? = null
     private var pendingBackupResult: MethodChannel.Result? = null
     private var methodChannel: MethodChannel? = null
+    private val imageMemoryCache = object : LruCache<String, ByteArray>(4 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: ByteArray) = value.size
+    }
 
     override fun configureFlutterEngine(@NonNull flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -97,15 +102,18 @@ class MainActivity : FlutterActivity() {
             override fun onListen(arguments: Any?, events: EventSink) {
                 launcherAppsCallback = object : LauncherApps.Callback() {
                     override fun onPackageRemoved(packageName: String, user: UserHandle) {
+                        invalidateImageCache(packageName)
                         events.success(mapOf("action" to "PACKAGE_REMOVED", "packageName" to packageName))
                     }
 
                     override fun onPackageAdded(packageName: String, user: UserHandle) {
+                        invalidateImageCache(packageName)
                         getApplication(packageName)
                             ?.let { events.success(mapOf("action" to "PACKAGE_ADDED", "activitiyInfo" to it)) }
                     }
 
                     override fun onPackageChanged(packageName: String, user: UserHandle) {
+                        invalidateImageCache(packageName)
                         getApplication(packageName)
                             ?.let { events.success(mapOf("action" to "PACKAGE_CHANGED", "activitiyInfo" to it)) }
                     }
@@ -501,14 +509,25 @@ class MainActivity : FlutterActivity() {
                     .addCategory(if (sideloaded) CATEGORY_LAUNCHER else CATEGORY_LEANBACK_LAUNCHER), 0)
             .map(ResolveInfo::activityInfo)
 
-    private fun buildAppMap(activityInfo: ActivityInfo, sideloaded: Boolean) = mapOf(
+    private fun buildAppMap(activityInfo: ActivityInfo, sideloaded: Boolean): Map<String, Serializable?> {
+        val version = try {
+            packageManager.getPackageInfo(activityInfo.packageName, 0).versionName
+        } catch (_: Exception) {
+            null
+        }
+        return mapOf(
             "name" to activityInfo.loadLabel(packageManager).toString(),
             "packageName" to activityInfo.packageName,
-            "banner" to activityInfo.loadBanner(packageManager)?.let(::drawableToByteArray),
-            "icon" to activityInfo.loadIcon(packageManager)?.let(::drawableToByteArray),
-            "version" to packageManager.getPackageInfo(activityInfo.packageName, 0).versionName,
+            "banner" to cachedDrawableBytes(activityInfo.packageName, version, "banner", 320) {
+                activityInfo.loadBanner(packageManager)
+            },
+            "icon" to cachedDrawableBytes(activityInfo.packageName, version, "icon", 192) {
+                activityInfo.loadIcon(packageManager)
+            },
+            "version" to version,
             "sideloaded" to sideloaded,
-    )
+        )
+    }
 
     private fun launchApp(packageName: String) = try {
         val intent = packageManager.getLeanbackLaunchIntentForPackage(packageName)
@@ -664,22 +683,62 @@ class MainActivity : FlutterActivity() {
         null
     }
 
-    private fun drawableToByteArray(drawable: Drawable): ByteArray? {
+    private fun cachedDrawableBytes(
+        packageName: String,
+        version: String?,
+        kind: String,
+        maxSize: Int,
+        loader: () -> Drawable?,
+    ): ByteArray? {
+        val key = "$packageName|${version ?: ""}|$kind"
+        imageMemoryCache.get(key)?.let { return it }
+        val diskFile = imageCacheFile(key)
+        if (diskFile.exists()) {
+            val bytes = diskFile.readBytes()
+            imageMemoryCache.put(key, bytes)
+            return bytes
+        }
+        val drawable = loader() ?: return null
+        val bytes = drawableToByteArray(drawable, maxSize) ?: return null
+        imageMemoryCache.put(key, bytes)
+        try {
+            diskFile.parentFile?.mkdirs()
+            diskFile.writeBytes(bytes)
+        } catch (_: Exception) {
+        }
+        return bytes
+    }
+
+    private fun imageCacheFile(key: String): File {
+        val safe = key.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        return File(cacheDir, "app-images/$safe.png")
+    }
+
+    private fun invalidateImageCache(packageName: String) {
+        val prefix = "$packageName|"
+        imageMemoryCache.snapshot().keys.filter { it.startsWith(prefix) }.forEach { imageMemoryCache.remove(it) }
+        File(cacheDir, "app-images").listFiles()
+            ?.filter { it.name.startsWith(packageName.replace(Regex("[^A-Za-z0-9._-]"), "_")) }
+            ?.forEach { it.delete() }
+    }
+
+    private fun drawableToByteArray(drawable: Drawable, maxSize: Int): ByteArray? {
         if (drawable.intrinsicWidth <= 0 || drawable.intrinsicHeight <= 0) {
             return null
         }
 
-        fun drawableToBitmap(drawable: Drawable): Bitmap {
-            val bitmap = Bitmap.createBitmap(drawable.intrinsicWidth, drawable.intrinsicHeight, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(bitmap)
-            drawable.setBounds(0, 0, canvas.width, canvas.height)
-            drawable.draw(canvas)
-            return bitmap
-        }
-
-        val bitmap = drawableToBitmap(drawable)
+        val srcWidth = drawable.intrinsicWidth
+        val srcHeight = drawable.intrinsicHeight
+        val scale = minOf(1f, maxSize.toFloat() / maxOf(srcWidth, srcHeight))
+        val width = maxOf(1, (srcWidth * scale).toInt())
+        val height = maxOf(1, (srcHeight * scale).toInt())
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        drawable.setBounds(0, 0, canvas.width, canvas.height)
+        drawable.draw(canvas)
         val stream = ByteArrayOutputStream()
         bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
+        bitmap.recycle()
         return stream.toByteArray()
     }
 }
