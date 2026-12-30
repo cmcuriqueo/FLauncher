@@ -73,8 +73,8 @@
     }
   },
   "appInfo": "Información de la aplicación",
-  "forceStop": "Forzar detención",
-  "forceStopped": "{app} detenida forzosamente",
+  "forceStop": "Detener en segundo plano",
+  "forceStopped": "{app}: procesos en segundo plano detenidos. Usá Información de la aplicación para forzar la detención.",
   "@forceStopped": {
     "placeholders": {
       "app": {

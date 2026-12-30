@@ -161,13 +161,19 @@ class ApplicationInfoPanel extends StatelessWidget {
                 children: [
                   Icon(Icons.stop_circle_outlined),
                   Container(width: 8),
-                  Text(l10n.forceStop, style: Theme.of(context).textTheme.bodyMedium),
+                  Flexible(
+                    child: Text(l10n.forceStop,
+                        style: Theme.of(context).textTheme.bodyMedium, overflow: TextOverflow.ellipsis),
+                  ),
                 ],
               ),
               onPressed: () async {
-                await context.read<AppsService>().forceStopApplication(application);
+                final messenger = ScaffoldMessenger.of(context);
+                final appsService = context.read<AppsService>();
+                await appsService.forceStopApplication(application);
+                await appsService.openAppInfo(application);
                 Navigator.of(context).pop(ApplicationInfoPanelResult.none);
-                ScaffoldMessenger.of(context).showSnackBar(
+                messenger.showSnackBar(
                   SnackBar(content: Text(l10n.forceStopped(application.name))),
                 );
               },
