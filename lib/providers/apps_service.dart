@@ -55,30 +55,39 @@ class AppsService extends ChangeNotifier {
   }
 
   Future<void> _init() async {
-    await _refreshState(shouldNotifyListeners: false);
-    if (_database.wasCreated) {
-      await _initDefaultCategories();
-    }
-    _fLauncherChannel.addAppsChangedListener((event) async {
-      switch (event["action"]) {
-        case "PACKAGE_ADDED":
-        case "PACKAGE_CHANGED":
-          await _database.persistApps([_buildAppCompanion(event["activitiyInfo"])]);
-          break;
-        case "PACKAGES_AVAILABLE":
-          await _database.persistApps((event["activitiesInfo"] as List<dynamic>).map(_buildAppCompanion).toList());
-          break;
-        case "PACKAGE_REMOVED":
-          await _database.deleteApps([event["packageName"]]);
-          break;
+    try {
+      await _refreshState(shouldNotifyListeners: false);
+      if (_database.wasCreated) {
+        await _initDefaultCategories();
       }
-      _categoriesWithApps = await _database.listCategoriesWithVisibleApps();
-      _applications = await _database.listApplications();
-      _favoriteApplications = await _database.listFavoriteApplications();
+      _fLauncherChannel.addAppsChangedListener((event) async {
+        try {
+          switch (event["action"]) {
+            case "PACKAGE_ADDED":
+            case "PACKAGE_CHANGED":
+              await _database.persistApps([_buildAppCompanion(event["activitiyInfo"])]);
+              break;
+            case "PACKAGES_AVAILABLE":
+              await _database.persistApps((event["activitiesInfo"] as List<dynamic>).map(_buildAppCompanion).toList());
+              break;
+            case "PACKAGE_REMOVED":
+              await _database.deleteApps([event["packageName"]]);
+              break;
+          }
+          _categoriesWithApps = await _database.listCategoriesWithVisibleApps();
+          _applications = await _database.listApplications();
+          _favoriteApplications = await _database.listFavoriteApplications();
+          notifyListeners();
+        } catch (error, stackTrace) {
+          debugPrint("AppsService failed to handle package event: $error\n$stackTrace");
+        }
+      });
+    } catch (error, stackTrace) {
+      debugPrint("AppsService failed to initialise: $error\n$stackTrace");
+    } finally {
+      _initialized = true;
       notifyListeners();
-    });
-    _initialized = true;
-    notifyListeners();
+    }
   }
 
   AppsCompanion _buildAppCompanion(dynamic data) => AppsCompanion(
@@ -312,22 +321,17 @@ class AppsService extends ChangeNotifier {
     for (final app in _applications) {
       final favorite = data.favorites.contains(app.packageName);
       if (app.favorite != favorite) {
-        await _database.updateApp(
-            app.packageName, AppsCompanion(favorite: Value(favorite)));
+        await _database.updateApp(app.packageName, AppsCompanion(favorite: Value(favorite)));
       }
     }
     _categoriesWithApps = await _database.listCategoriesWithVisibleApps();
     for (final category in data.categories) {
-      final matches =
-          _categoriesWithApps.where((entry) => entry.category.name == category.name);
+      final matches = _categoriesWithApps.where((entry) => entry.category.name == category.name);
       final int id;
       if (matches.isEmpty) {
         await addCategory(category.name, shouldNotifyListeners: false);
         _categoriesWithApps = await _database.listCategoriesWithVisibleApps();
-        id = _categoriesWithApps
-            .firstWhere((entry) => entry.category.name == category.name)
-            .category
-            .id;
+        id = _categoriesWithApps.firstWhere((entry) => entry.category.name == category.name).category.id;
       } else {
         id = matches.first.category.id;
       }
@@ -342,8 +346,7 @@ class AppsService extends ChangeNotifier {
         ),
       );
       _categoriesWithApps = await _database.listCategoriesWithVisibleApps();
-      final current =
-          _categoriesWithApps.firstWhere((entry) => entry.category.id == id);
+      final current = _categoriesWithApps.firstWhere((entry) => entry.category.id == id);
       for (final app in List<App>.from(current.applications)) {
         await _database.deleteAppCategory(id, app.packageName);
       }
