@@ -207,6 +207,9 @@
   "exportBackup": "Export backup",
   "importBackup": "Import backup",
   "backupFailed": "Could not read that backup",
+  "backupExported": "Backup saved",
+  "backupImported": "Backup restored",
+  "confirmImportBackup": "Replace the current layout with this backup?",
   "screensaverBackground": "Screensaver background",
   "currentWallpaper": "Current wallpaper"
 }
