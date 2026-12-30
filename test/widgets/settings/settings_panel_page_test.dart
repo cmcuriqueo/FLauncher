@@ -54,6 +54,7 @@ void main() {
     when(settingsService.use24HourTimeFormat).thenReturn(false);
     when(settingsService.appHighlightAnimationEnabled).thenReturn(true);
     when(settingsService.languageCode).thenReturn(null);
+    when(settingsService.screensaverGradientUuid).thenReturn(null);
 
     await _pumpWidgetWithProviders(tester, settingsService, appsService);
 
@@ -73,6 +74,7 @@ void main() {
     when(settingsService.use24HourTimeFormat).thenReturn(false);
     when(settingsService.appHighlightAnimationEnabled).thenReturn(true);
     when(settingsService.languageCode).thenReturn(null);
+    when(settingsService.screensaverGradientUuid).thenReturn(null);
 
     await _pumpWidgetWithProviders(tester, settingsService, appsService);
 
@@ -93,6 +95,7 @@ void main() {
     when(settingsService.use24HourTimeFormat).thenReturn(false);
     when(settingsService.appHighlightAnimationEnabled).thenReturn(true);
     when(settingsService.languageCode).thenReturn(null);
+    when(settingsService.screensaverGradientUuid).thenReturn(null);
 
     await _pumpWidgetWithProviders(tester, settingsService, appsService);
 
@@ -114,6 +117,7 @@ void main() {
     when(settingsService.use24HourTimeFormat).thenReturn(false);
     when(settingsService.appHighlightAnimationEnabled).thenReturn(true);
     when(settingsService.languageCode).thenReturn(null);
+    when(settingsService.screensaverGradientUuid).thenReturn(null);
 
     await _pumpWidgetWithProviders(tester, settingsService, appsService);
 
@@ -121,8 +125,7 @@ void main() {
     verify(appsService.openSettings());
   });
 
-  testWidgets("'Use 24-hour time format' toggle calls SettingsService",
-      (tester) async {
+  testWidgets("'Use 24-hour time format' toggle calls SettingsService", (tester) async {
     final settingsService = MockSettingsService();
     final appsService = MockAppsService();
     when(appsService.categoriesWithApps).thenReturn([]);
@@ -132,6 +135,7 @@ void main() {
     when(settingsService.use24HourTimeFormat).thenReturn(false);
     when(settingsService.appHighlightAnimationEnabled).thenReturn(true);
     when(settingsService.languageCode).thenReturn(null);
+    when(settingsService.screensaverGradientUuid).thenReturn(null);
 
     await _pumpWidgetWithProviders(tester, settingsService, appsService);
 
@@ -149,6 +153,7 @@ void main() {
     when(settingsService.use24HourTimeFormat).thenReturn(false);
     when(settingsService.appHighlightAnimationEnabled).thenReturn(true);
     when(settingsService.languageCode).thenReturn(null);
+    when(settingsService.screensaverGradientUuid).thenReturn(null);
 
     await _pumpWidgetWithProviders(tester, settingsService, appsService);
 
@@ -156,8 +161,7 @@ void main() {
     verify(settingsService.setCrashReportsEnabled(true));
   });
 
-  testWidgets("'Analytics Reporting' toggle calls SettingsService",
-      (tester) async {
+  testWidgets("'Analytics Reporting' toggle calls SettingsService", (tester) async {
     final settingsService = MockSettingsService();
     final appsService = MockAppsService();
     when(appsService.categoriesWithApps).thenReturn([]);
@@ -167,6 +171,7 @@ void main() {
     when(settingsService.use24HourTimeFormat).thenReturn(false);
     when(settingsService.appHighlightAnimationEnabled).thenReturn(true);
     when(settingsService.languageCode).thenReturn(null);
+    when(settingsService.screensaverGradientUuid).thenReturn(null);
 
     await _pumpWidgetWithProviders(tester, settingsService, appsService);
 
@@ -184,6 +189,7 @@ void main() {
     when(settingsService.use24HourTimeFormat).thenReturn(false);
     when(settingsService.appHighlightAnimationEnabled).thenReturn(true);
     when(settingsService.languageCode).thenReturn(null);
+    when(settingsService.screensaverGradientUuid).thenReturn(null);
     PackageInfoPlatform.instance = _MockPackageInfoPlatform();
 
     await _pumpWidgetWithProviders(tester, settingsService, appsService);
@@ -218,12 +224,9 @@ Future<void> _pumpWidgetWithProviders(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         routes: {
-          CategoriesPanelPage.routeName: (_) =>
-              Container(key: Key("CategoriesPanelPage")),
-          WallpaperPanelPage.routeName: (_) =>
-              Container(key: Key("WallpaperPanelPage")),
-          ApplicationsPanelPage.routeName: (_) =>
-              Container(key: Key("ApplicationsPanelPage")),
+          CategoriesPanelPage.routeName: (_) => Container(key: Key("CategoriesPanelPage")),
+          WallpaperPanelPage.routeName: (_) => Container(key: Key("WallpaperPanelPage")),
+          ApplicationsPanelPage.routeName: (_) => Container(key: Key("ApplicationsPanelPage")),
         },
         home: Material(child: SettingsPanelPage()),
       ),
@@ -232,9 +235,7 @@ Future<void> _pumpWidgetWithProviders(
   await tester.pumpAndSettle();
 }
 
-class _MockPackageInfoPlatform
-    with MockPlatformInterfaceMixin
-    implements PackageInfoPlatform {
+class _MockPackageInfoPlatform with MockPlatformInterfaceMixin implements PackageInfoPlatform {
   @override
   Future<PackageInfoData> getAll() async => PackageInfoData(
         appName: "FLauncher",
