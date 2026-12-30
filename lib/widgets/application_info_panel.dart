@@ -18,6 +18,7 @@
 
 import 'package:flauncher/database.dart';
 import 'package:flauncher/providers/apps_service.dart';
+import 'package:flauncher/widgets/app_icon.dart';
 import 'package:flauncher/widgets/right_panel_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
@@ -43,7 +44,7 @@ class ApplicationInfoPanel extends StatelessWidget {
           children: [
             Row(
               children: [
-                Image.memory(application.icon!, width: 50),
+                appIconImage(application.icon, width: 50, height: 50),
                 SizedBox(width: 8),
                 Flexible(
                   child: Text(

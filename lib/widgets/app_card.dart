@@ -142,10 +142,12 @@ class _AppCardState extends State<AppCard> with SingleTickerProviderStateMixin {
                                 children: [
                                   Expanded(
                                     flex: 2,
-                                    child: Ink.image(
-                                      image: _cachedMemoryImage(widget.application.icon!),
-                                      height: double.infinity,
-                                    ),
+                                    child: widget.application.icon == null || widget.application.icon!.isEmpty
+                                        ? Icon(Icons.android)
+                                        : Ink.image(
+                                            image: _cachedMemoryImage(widget.application.icon!),
+                                            height: double.infinity,
+                                          ),
                                   ),
                                   Flexible(
                                     flex: 3,
