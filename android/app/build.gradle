@@ -40,9 +40,14 @@ if (flutterVersionName == null) {
 }
 
 def secretProperties = new Properties()
-secretProperties.setProperty("signing_keystore_password", "${System.getenv('SIGNING_KEYSTORE_PASSWORD')}")
-secretProperties.setProperty("signing_key_password", "${System.getenv('SIGNING_KEY_PASSWORD')}")
-secretProperties.setProperty("signing_key_alias", "${System.getenv('SIGNING_KEY_ALIAS')}")
+secretProperties.setProperty("signing_keystore_password", System.getenv('SIGNING_KEYSTORE_PASSWORD') ?: "")
+secretProperties.setProperty("signing_key_password", System.getenv('SIGNING_KEY_PASSWORD') ?: "")
+secretProperties.setProperty("signing_key_alias", System.getenv('SIGNING_KEY_ALIAS') ?: "")
+def releaseKeystore = file("upload-keystore.jks")
+def hasReleaseSigning = releaseKeystore.exists() &&
+        secretProperties["signing_keystore_password"] &&
+        secretProperties["signing_key_password"] &&
+        secretProperties["signing_key_alias"]
 
 apply plugin: 'com.android.application'
 apply plugin: 'kotlin-android'
@@ -68,10 +73,12 @@ android {
     signingConfigs {
         debug {}
         release {
-            storeFile file("upload-keystore.jks")
-            storePassword "${secretProperties['signing_keystore_password']}"
-            keyAlias "${secretProperties['signing_key_alias']}"
-            keyPassword "${secretProperties['signing_key_password']}"
+            if (hasReleaseSigning) {
+                storeFile releaseKeystore
+                storePassword secretProperties["signing_keystore_password"]
+                keyAlias secretProperties["signing_key_alias"]
+                keyPassword secretProperties["signing_key_password"]
+            }
         }
     }
 
@@ -83,7 +90,9 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
-            signingConfig signingConfigs.release
+            // GitHub Release builds can ship a sideloadable APK without the
+            // Play upload keystore. If the keystore secrets are present, use them.
+            signingConfig hasReleaseSigning ? signingConfigs.release : signingConfigs.debug
         }
     }
 }
