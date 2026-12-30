@@ -130,6 +130,22 @@ void main() {
       ]);
     });
 
+    test("still marks itself initialised when refresh fails", () async {
+      final channel = MockFLauncherChannel();
+      final database = MockFLauncherDatabase();
+      when(channel.getApplications()).thenThrow(Exception("channel unavailable"));
+      when(database.transaction(any)).thenAnswer((realInvocation) => realInvocation.positionalArguments[0]());
+      when(database.wasCreated).thenReturn(false);
+
+      final appsService = AppsService(channel, database);
+      for (var i = 0; i < 20 && !appsService.initialized; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      expect(appsService.initialized, isTrue);
+      expect(appsService.applications, isEmpty);
+    });
+
     test("with newly installed, uninstalled and existing apps", () async {
       final channel = MockFLauncherChannel();
       final database = MockFLauncherDatabase();
