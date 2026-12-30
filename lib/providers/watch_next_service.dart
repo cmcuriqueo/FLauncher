@@ -17,6 +17,7 @@
  */
 
 import 'package:flauncher/flauncher_channel.dart';
+import 'package:flauncher/watch_next_intent.dart';
 import 'package:flutter/foundation.dart';
 
 class WatchNextItem {
@@ -72,7 +73,9 @@ class WatchNextService extends ChangeNotifier {
 
   Future<bool> launchItem(WatchNextItem item) async {
     final intentUri = item.intentUri;
-    if (intentUri == null) return false;
+    if (intentUri == null || !isSafeWatchNextIntentUri(intentUri, expectedPackage: item.packageName)) {
+      return false;
+    }
     return _fLauncherChannel.launchIntentUri(intentUri);
   }
 }

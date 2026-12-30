@@ -31,7 +31,7 @@ void main() {
           {
             "title": "Episode 4",
             "packageName": "com.netflix.ninja",
-            "intentUri": "intent://watch/4#Intent;end",
+            "intentUri": "intent://watch/4#Intent;package=com.netflix.ninja;end",
             "progress": 0.42,
             "poster": Uint8List.fromList([1, 2, 3]),
           },
@@ -45,7 +45,7 @@ void main() {
     final item = service.firstItem!;
     expect(item.title, "Episode 4");
     expect(item.packageName, "com.netflix.ninja");
-    expect(item.intentUri, "intent://watch/4#Intent;end");
+    expect(item.intentUri, "intent://watch/4#Intent;package=com.netflix.ninja;end");
     expect(item.progress, 0.42);
     expect(item.poster, isNotNull);
   });
@@ -67,10 +67,39 @@ void main() {
     when(channel.launchIntentUri(any)).thenAnswer((_) async => true);
 
     final service = WatchNextService(channel);
-    final launched = await service.launchItem(WatchNextItem(title: "t", intentUri: "intent://x#Intent;end"));
+    final launched = await service.launchItem(WatchNextItem(
+      title: "t",
+      packageName: "com.netflix.ninja",
+      intentUri: "intent://x#Intent;package=com.netflix.ninja;end",
+    ));
 
     expect(launched, isTrue);
-    verify(channel.launchIntentUri("intent://x#Intent;end"));
+    verify(channel.launchIntentUri("intent://x#Intent;package=com.netflix.ninja;end"));
+  });
+
+  test("launchItem rejects unsafe intent uris", () async {
+    final channel = MockFLauncherChannel();
+    when(channel.getWatchNextPrograms()).thenAnswer((_) async => []);
+
+    final service = WatchNextService(channel);
+
+    expect(
+      await service.launchItem(WatchNextItem(title: "t", intentUri: "intent://x#Intent;end")),
+      isFalse,
+    );
+    expect(
+      await service.launchItem(WatchNextItem(title: "t", intentUri: "file:///sdcard/x")),
+      isFalse,
+    );
+    expect(
+      await service.launchItem(WatchNextItem(
+        title: "t",
+        packageName: "com.netflix.ninja",
+        intentUri: "intent://x#Intent;package=com.evil.app;end",
+      )),
+      isFalse,
+    );
+    verifyNever(channel.launchIntentUri(any));
   });
 
   test("launchItem returns false without intent uri", () async {

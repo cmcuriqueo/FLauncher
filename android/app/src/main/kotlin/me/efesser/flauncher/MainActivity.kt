@@ -593,12 +593,37 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun launchIntentUri(intentUri: String) = try {
-        Intent.parseUri(intentUri, URI_INTENT_SCHEME)
-            .addFlags(FLAG_ACTIVITY_NEW_TASK)
-            .let(::startActivity)
-        true
+        if (!isSafeWatchNextIntentUri(intentUri)) {
+            false
+        } else {
+            val intent = Intent.parseUri(intentUri, URI_INTENT_SCHEME)
+            val targetPackage = intent.`package`
+            val dataScheme = intent.data?.scheme?.lowercase()
+            if (targetPackage.isNullOrBlank() ||
+                dataScheme == "file" ||
+                dataScheme == "content" ||
+                dataScheme == "javascript"
+            ) {
+                false
+            } else {
+                intent.addFlags(FLAG_ACTIVITY_NEW_TASK)
+                startActivity(intent)
+                true
+            }
+        }
     } catch (e: Exception) {
         false
+    }
+
+    private fun isSafeWatchNextIntentUri(intentUri: String): Boolean {
+        if (intentUri.isBlank() || intentUri.length > 2048) {
+            return false
+        }
+        val lower = intentUri.lowercase()
+        if (lower.contains("file:") || lower.contains("content:") || lower.contains("javascript:")) {
+            return false
+        }
+        return lower.startsWith("intent:") || lower.startsWith("android-app:")
     }
 
     private fun uriToByteArray(uri: Uri): ByteArray? = try {
