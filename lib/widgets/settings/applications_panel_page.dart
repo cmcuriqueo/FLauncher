@@ -19,6 +19,7 @@
 import 'package:flauncher/database.dart';
 import 'package:flauncher/providers/apps_service.dart';
 import 'package:flauncher/widgets/add_to_category_dialog.dart';
+import 'package:flauncher/widgets/app_icon.dart';
 import 'package:flauncher/widgets/application_info_panel.dart';
 import 'package:flauncher/widgets/ensure_visible.dart';
 import 'package:flutter/material.dart';
@@ -119,7 +120,7 @@ Widget _appCard(BuildContext context, App application) => Card(
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
-        leading: Image.memory(application.icon!, height: 48),
+        leading: appIconImage(application.icon, height: 48, width: 48),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

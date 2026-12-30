@@ -191,9 +191,11 @@ class _ContextualHeroState extends State<ContextualHero> {
         children: [
           if (app.banner != null)
             Image.memory(app.banner!, fit: BoxFit.cover)
-          else if (app.icon != null)
+          else
             Center(
-              child: Image.memory(app.icon!, width: TvTokens.favoriteIconSize, height: TvTokens.favoriteIconSize),
+              child: app.icon == null
+                  ? Icon(Icons.android, size: TvTokens.favoriteIconSize)
+                  : Image.memory(app.icon!, width: TvTokens.favoriteIconSize, height: TvTokens.favoriteIconSize),
             ),
           DecoratedBox(
             decoration: BoxDecoration(

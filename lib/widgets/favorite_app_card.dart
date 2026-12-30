@@ -72,7 +72,9 @@ class FavoriteAppCard extends StatelessWidget {
                       onLongPress: () => _onLongPress(context, null),
                       child: Padding(
                         padding: EdgeInsets.all(14),
-                        child: Ink.image(image: MemoryImage(application.icon!)),
+                        child: application.icon == null || application.icon!.isEmpty
+                            ? Icon(Icons.android, size: 48)
+                            : Ink.image(image: MemoryImage(application.icon!)),
                       ),
                     ),
                     SpecularHighlight(
