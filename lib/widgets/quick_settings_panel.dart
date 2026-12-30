@@ -28,37 +28,29 @@ class QuickSettingsPanel extends StatelessWidget {
       width: 350,
       child: Column(
         children: [
-          Text(l10n.quickSettings,
-              style: Theme.of(context).textTheme.titleLarge),
+          Text(l10n.quickSettings, style: Theme.of(context).textTheme.titleLarge),
           Divider(),
           Expanded(
             child: ListView(
               children: [
-                _action(Icons.wifi, l10n.wifiSettings,
-                    () => channel.openWifiSettings()),
-                _action(Icons.bluetooth, l10n.bluetoothSettings,
-                    () => channel.openBluetoothSettings()),
-                _action(Icons.settings_ethernet, l10n.androidNetworkSettings,
-                    () => channel.openNetworkSettings()),
-                _action(Icons.bedtime_outlined, l10n.sleep,
-                    () => _sleep(context, channel)),
-                _action(Icons.screen_lock_portrait_outlined, l10n.screensaver,
-                    () => _showScreensaver(context)),
+                _action(Icons.wifi, l10n.wifiSettings, () => channel.openWifiSettings()),
+                _action(Icons.bluetooth, l10n.bluetoothSettings, () => channel.openBluetoothSettings()),
+                _action(Icons.settings_ethernet, l10n.androidNetworkSettings, () => channel.openNetworkSettings()),
+                _action(Icons.bedtime_outlined, l10n.sleep, () => _sleep(context, channel)),
+                _action(Icons.screen_lock_portrait_outlined, l10n.screensaver, () => _showScreensaver(context)),
                 _storageTile(context, l10n, channel),
                 _LauncherMemoryUsage(),
                 _BluetoothDevices(),
               ],
             ),
           ),
-          Text(l10n.quickSettingsNote,
-              style: Theme.of(context).textTheme.bodySmall),
+          Text(l10n.quickSettingsNote, style: Theme.of(context).textTheme.bodySmall),
         ],
       ),
     );
   }
 
-  Widget _storageTile(
-      BuildContext context, AppLocalizations l10n, FLauncherChannel channel) {
+  Widget _storageTile(BuildContext context, AppLocalizations l10n, FLauncherChannel channel) {
     final status = context.watch<StorageStatusService>().status;
     final free = status.known
         ? l10n.storageFree(
@@ -77,9 +69,7 @@ class QuickSettingsPanel extends StatelessWidget {
     );
   }
 
-  Widget _action(
-          IconData icon, String label, FutureOr<void> Function() action) =>
-      Builder(
+  Widget _action(IconData icon, String label, FutureOr<void> Function() action) => Builder(
         builder: (context) => ListTile(
           leading: Icon(icon),
           title: Text(label),
@@ -90,9 +80,8 @@ class QuickSettingsPanel extends StatelessWidget {
   Future<void> _sleep(BuildContext context, FLauncherChannel channel) async {
     final locked = await channel.lockScreen();
     if (!locked) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content:
-              Text(AppLocalizations.of(context)!.sleepAccessibilityRequired)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.sleepAccessibilityRequired)));
     }
   }
 
@@ -124,8 +113,7 @@ class _LauncherMemoryUsageState extends State<_LauncherMemoryUsage> {
 
   Future<void> _load() async {
     try {
-      final bytes =
-          await context.read<FLauncherChannel>().getLauncherMemoryUsage();
+      final bytes = await context.read<FLauncherChannel>().getLauncherMemoryUsage();
       if (!mounted) return;
       setState(() {
         _bytes = bytes;
@@ -166,17 +154,19 @@ class _BluetoothDevicesState extends State<_BluetoothDevices> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<FLauncherChannel>().addPermissionsChangedListener(_load);
+      _load();
+    });
   }
 
   Future<void> _load() async {
     try {
-      final status =
-          await context.read<FLauncherChannel>().getBluetoothStatus();
+      final status = await context.read<FLauncherChannel>().getBluetoothStatus();
       if (!mounted) return;
-      final devices = (status["devices"] as List<dynamic>? ?? [])
-          .map((item) => Map<String, dynamic>.from(item as Map))
-          .toList();
+      final devices =
+          (status["devices"] as List<dynamic>? ?? []).map((item) => Map<String, dynamic>.from(item as Map)).toList();
       setState(() {
         _available = status["available"] == true;
         _devices = devices;
@@ -189,16 +179,14 @@ class _BluetoothDevicesState extends State<_BluetoothDevices> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final connected =
-        _devices.where((device) => device["connected"] == true).toList();
+    final connected = _devices.where((device) => device["connected"] == true).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Divider(),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          child: Text(l10n.bluetoothDevices,
-              style: Theme.of(context).textTheme.titleSmall),
+          child: Text(l10n.bluetoothDevices, style: Theme.of(context).textTheme.titleSmall),
         ),
         if (!_available || connected.isEmpty)
           ListTile(
@@ -208,9 +196,7 @@ class _BluetoothDevicesState extends State<_BluetoothDevices> {
         else
           ...connected.map((device) {
             final battery = device["battery"];
-            final detail = battery is int
-                ? l10n.bluetoothBattery(battery)
-                : l10n.connected;
+            final detail = battery is int ? l10n.bluetoothBattery(battery) : l10n.connected;
             return ListTile(
               dense: true,
               leading: Icon(Icons.bluetooth),
