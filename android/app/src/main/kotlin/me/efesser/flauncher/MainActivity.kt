@@ -575,13 +575,17 @@ class MainActivity : FlutterActivity() {
         false
     }
 
-    private fun getWatchNextPrograms(): List<Map<String, Serializable?>> = try {
+    private fun getWatchNextPrograms(): List<Map<String, Serializable?>> {
+        // READ_TV_LISTINGS is not in the public compile SDK stubs, so use the
+        // platform permission string. Request it before querying Watch Next.
+        val readTvListings = "android.permission.READ_TV_LISTINGS"
         if (Build.VERSION.SDK_INT >= 26 &&
-            checkSelfPermission(Manifest.permission.READ_TV_LISTINGS) != PERMISSION_GRANTED
+            checkSelfPermission(readTvListings) != PERMISSION_GRANTED
         ) {
-            requestPermissions(arrayOf(Manifest.permission.READ_TV_LISTINGS), 1003)
+            requestPermissions(arrayOf(readTvListings), 1003)
             return emptyList()
         }
+        return try {
         val cursor = contentResolver.query(
             Uri.parse("content://android.media.tv/watch_next_program"),
             arrayOf("title", "package_name", "intent_uri", "poster_art_uri", "duration_millis", "last_playback_position_millis"),
@@ -603,8 +607,9 @@ class MainActivity : FlutterActivity() {
             }
         }
         programs
-    } catch (e: Exception) {
-        emptyList()
+        } catch (e: Exception) {
+            emptyList()
+        }
     }
 
     private fun launchIntentUri(intentUri: String) = try {

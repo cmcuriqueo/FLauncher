@@ -7,6 +7,11 @@ The project is still at an early development stage and may be unstable. It curre
 ## Origin
 This repository is a fork of [FLauncher](https://gitlab.com/etienn01/flauncher) by Étienne Fesser. All credit for the original project goes to its author. This fork adds a glass-style UI redesign, a TV design token system, and a bundled local wallpaper gallery.
 
+## Install from GitHub Releases
+Publishing a GitHub Release runs `.github/workflows/release-apk.yml` and attaches `flauncher-<version>.apk` to that release. Download that APK on the Android TV device and install it with `adb install -r flauncher-<version>.apk`.
+
+If the Play upload keystore secrets are not configured, the release APK is signed with the debug key so it can still be sideloaded.
+
 ## Features
 - [x] No ads
 - [x] Customizable categories
