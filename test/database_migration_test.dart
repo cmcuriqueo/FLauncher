@@ -27,6 +27,7 @@ import 'generated_migrations/schema_v2.dart' as v2;
 import 'generated_migrations/schema_v3.dart' as v3;
 import 'generated_migrations/schema_v4.dart' as v4;
 import 'generated_migrations/schema_v5.dart' as v5;
+import 'generated_migrations/schema_v6.dart' as v6;
 
 void main() {
   late SchemaVerifier verifier;
@@ -45,7 +46,9 @@ void main() {
       });
 
   Future<void> verifyMigratedData(QueryExecutor executor) async {
-    final db = v5.DatabaseAtV5(executor);
+    // Open as v6: the database is already migrated, and DatabaseAtV5 has no
+    // upgrade strategy so it cannot open a schemaVersion 6 file.
+    final db = v6.DatabaseAtV6(executor);
     final app = await db.customSelect("SELECT * FROM apps").getSingle();
     final category = await db.customSelect("SELECT * FROM categories").getSingle();
     final appsCategory = await db.customSelect("SELECT * FROM apps_categories").getSingle();
@@ -57,6 +60,7 @@ void main() {
     expect(app.read<Uint8List>("banner"), Uint8List.fromList([0x02]));
     expect(app.read<bool>("hidden"), false);
     expect(app.read<bool>("sideloaded"), false);
+    expect(app.read<bool>("favorite"), false);
     expect(category.read<int>("id"), 1);
     expect(category.read<String>("name"), "Applications");
     expect(category.read<int>("order"), 0);
@@ -169,7 +173,7 @@ void main() {
     await verifier.migrateAndValidate(db, 6);
     await db.close();
 
-    final migratedDb = v5.DatabaseAtV5(schema.newConnection().executor);
+    final migratedDb = v6.DatabaseAtV6(schema.newConnection().executor);
     final app = await migratedDb.customSelect("SELECT * FROM apps").getSingle();
     expect(app.read<String>("package_name"), "me.efesser.flauncher");
     expect(app.read<bool>("favorite"), false);
